@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UK County Finder</title>
+<style>
+html, body { margin:0; padding:0; background:#eaf2fb; color:#0f2746; font-family:"Segoe UI", Arial, sans-serif; font-size:14px; }
+.header { background:#0b4f9c; background:linear-gradient(135deg,#08336b,#1273d4); color:#fff; padding:22px 20px; }
+.header h1 { margin:0; font-size:24px; font-weight:600; }
+.header p { margin:4px 0 0; color:#cfe4ff; }
+.wrap { max-width:900px; margin:0 auto; padding:18px 16px 30px; }
+.card { background:#fff; border:1px solid #bcd6f2; border-radius:8px; padding:16px; margin-bottom:14px; }
+label { display:block; font-weight:600; margin-bottom:6px; }
+input[type=text] { box-sizing:border-box; width:100%; max-width:480px; padding:9px 10px; font-size:16px; border:2px solid #8fbcea; border-radius:6px; margin:0 6px 6px 0; }
+input[type=text]:focus { border-color:#1273d4; outline:none; }
+button { padding:10px 18px; font-size:14px; border:1px solid #0b4f9c; border-radius:6px; background:#1273d4; color:#fff; cursor:pointer; margin:0 4px 6px 0; }
+button:hover { background:#0b4f9c; }
+button.light { background:#fff; color:#0b4f9c; }
+button.light:hover { background:#dcebfb; }
+.hint { color:#4a6584; font-size:12px; }
+#status { margin:0 2px 10px; color:#0b4f9c; font-weight:600; min-height:18px; }
+#status.error { color:#a3182b; }
+.tableBox { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #bcd6f2; }
+th { background:#0b4f9c; color:#fff; text-align:left; padding:9px 10px; }
+td { padding:9px 10px; border-top:1px solid #d6e6f7; vertical-align:top; }
+tr.alt td { background:#f3f8fe; }
+td.county { font-weight:700; color:#0b4f9c; }
+td button { padding:4px 10px; font-size:12px; margin:0; }
+.hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>UK County Finder</h1>
+  <p>Look up a postcode or town name and see which county it is in</p>
+</div>
+<div class="wrap">
+  <div class="card">
+    <label for="q">Postcode, postcode district or town name</label>
+    <input type="text" id="q" maxlength="60" autocomplete="off">
+    <button type="button" id="go">Search</button>
+    <button type="button" id="clear" class="light">Clear</button>
+    <div class="hint">Examples: SW1A 1AA (full postcode), WD3 (district), Harrogate (town). Needs an internet connection.</div>
+  </div>
+  <div id="status"></div>
+  <div id="results" class="tableBox hidden">
+    <table>
+      <thead><tr><th>Searched match</th><th>County</th><th>District / council</th><th>Region and country</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="hint">Data: postcodes.io (ONS and Ordnance Survey open data). Where a council has no county council, the ceremonial county is shown for England. Scotland, Wales and Northern Ireland show the council area. Town name search covers Great Britain only.</p>
+</div>
+<script>
+(function () {
+  var API = "https://api.postcodes.io";
+
+  var groups = {
+    "Bedfordshire": "Bedford|Central Bedfordshire|Luton",
+    "Berkshire": "Bracknell Forest|Reading|Slough|West Berkshire|Windsor and Maidenhead|Wokingham",
+    "Bristol": "Bristol",
+    "Buckinghamshire": "Buckinghamshire|Milton Keynes",
+    "Cambridgeshire": "Peterborough",
+    "Cheshire": "Cheshire East|Cheshire West and Chester|Halton|Warrington",
+    "Cornwall": "Cornwall|Isles of Scilly",
+    "Cumbria": "Cumberland|Westmorland and Furness",
+    "Derbyshire": "Derby",
+    "Devon": "Plymouth|Torbay",
+    "Dorset": "Dorset|Bournemouth, Christchurch and Poole",
+    "County Durham": "County Durham|Darlington|Hartlepool",
+    "County Durham / North Yorkshire": "Stockton-on-Tees",
+    "East Riding of Yorkshire": "East Riding of Yorkshire|Kingston upon Hull",
+    "East Sussex": "Brighton and Hove",
+    "Essex": "Southend-on-Sea|Thurrock",
+    "Gloucestershire": "South Gloucestershire",
+    "Hampshire": "Portsmouth|Southampton",
+    "Herefordshire": "Herefordshire",
+    "Isle of Wight": "Isle of Wight",
+    "Kent": "Medway",
+    "Lancashire": "Blackburn with Darwen|Blackpool",
+    "Leicestershire": "Leicester",
+    "Lincolnshire": "North Lincolnshire|North East Lincolnshire",
+    "North Yorkshire": "North Yorkshire|York|Middlesbrough|Redcar and Cleveland",
+    "Northamptonshire": "North Northamptonshire|West Northamptonshire",
+    "Northumberland": "Northumberland",
+    "Nottinghamshire": "Nottingham",
+    "Rutland": "Rutland",
+    "Shropshire": "Shropshire|Telford and Wrekin",
+    "Somerset": "Somerset|Bath and North East Somerset|North Somerset",
+    "Staffordshire": "Stoke-on-Trent",
+    "Surrey": "East Surrey|West Surrey",
+    "Wiltshire": "Wiltshire|Swindon",
+    "Greater Manchester": "Bolton|Bury|Manchester|Oldham|Rochdale|Salford|Stockport|Tameside|Trafford|Wigan",
+    "Merseyside": "Knowsley|Liverpool|St Helens|Sefton|Wirral",
+    "South Yorkshire": "Barnsley|Doncaster|Rotherham|Sheffield",
+    "Tyne and Wear": "Gateshead|Newcastle upon Tyne|North Tyneside|South Tyneside|Sunderland",
+    "West Midlands": "Birmingham|Coventry|Dudley|Sandwell|Solihull|Walsall|Wolverhampton",
+    "West Yorkshire": "Bradford|Calderdale|Kirklees|Leeds|Wakefield"
+  };
+
+  function key(name) {
+    return String(name || "").toLowerCase()
+      .replace(/\./g, "")
+      .replace(/,\s*(city|county) of$/, "")
+      .replace(/^(the )?(city|county) of /, "")
+      .replace(/^\s+|\s+$/g, "");
+  }
+
+  var lookup = {};
+  (function () {
+    for (var county in groups) {
+      var list = groups[county].split("|");
+      for (var i = 0; i < list.length; i++) { lookup["$" + key(list[i])] = county; }
+    }
+  })();
+
+  function real(v) { return v && v.indexOf("(pseudo)") === -1 ? v : ""; }
+
+  function countyFor(adminCounty, district, region, country) {
+    adminCounty = real(adminCounty);
+    district = real(district);
+    if (key(district) === "london" && region === "London") { return "City of London"; }
+    if (region === "London") { return "Greater London"; }
+    if (country && country !== "England") { return district || adminCounty || "Not available"; }
+    return lookup["$" + key(adminCounty)] || adminCounty || lookup["$" + key(district)] || district || "Not available";
+  }
+
+  function el(id) { return document.getElementById(id); }
+
+  function setStatus(msg, isError) {
+    el("status").innerText = msg;
+    el("status").className = isError ? "error" : "";
+  }
+
+  function clearRows() {
+    var body = el("rows");
+    while (body.firstChild) { body.removeChild(body.firstChild); }
+    el("results").className = "tableBox hidden";
+  }
+
+  function copyText(text) {
+    var ok = false;
+    try {
+      if (window.clipboardData) {
+        ok = window.clipboardData.setData("Text", text);
+      } else {
+        var t = document.createElement("textarea");
+        t.value = text;
+        document.body.appendChild(t);
+        t.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(t);
+      }
+    } catch (e) { ok = false; }
+    setStatus(ok ? "Copied: " + text : "Could not copy. Select the text and press Ctrl+C.", !ok);
+  }
+
+  function addRow(match, county, district, area) {
+    var body = el("rows");
+    var tr = document.createElement("tr");
+    if (body.childNodes.length % 2) { tr.className = "alt"; }
+    var values = [match, county, district, area];
+    for (var i = 0; i < values.length; i++) {
+      var td = document.createElement("td");
+      if (i === 1) { td.className = "county"; }
+      td.appendChild(document.createTextNode(values[i] || "-"));
+      tr.appendChild(td);
+    }
+    var last = document.createElement("td");
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "light";
+    b.appendChild(document.createTextNode("Copy"));
+    b.onclick = function () { copyText(match + " - " + county); };
+    last.appendChild(b);
+    tr.appendChild(last);
+    body.appendChild(tr);
+    el("results").className = "tableBox";
+  }
+
+  function join(a, b) { return a && b && a !== b ? a + ", " + b : (a || b || ""); }
+
+  var requestId = 0;
+
+  function get(path, done) {
+    var mine = ++requestId;
+    var xhr, finished = false;
+    function finish(status, data) {
+      if (finished || mine !== requestId) { return; }
+      finished = true;
+      done(status, data);
+    }
+    try {
+      if (/\.hta$/i.test(window.location.pathname)) {
+        try { xhr = new ActiveXObject("MSXML2.XMLHTTP"); } catch (x) {}
+      }
+      xhr = xhr || new XMLHttpRequest();
+      xhr.open("GET", API + path, true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) { return; }
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        finish(xhr.status, data);
+      };
+      xhr.send();
+      setTimeout(function () { finish(0, null); }, 15000);
+    } catch (e) {
+      finish(0, null);
+    }
+  }
+
+  function failed(status, data) {
+    if (status === 200 && data) { return false; }
+    if (status === 404) { setStatus("No match found. Check the spelling or postcode.", true); }
+    else { setStatus("Could not reach the lookup service" + (status ? " (error " + status + ")" : "") + ". Check your internet or proxy settings.", true); }
+    return true;
+  }
+
+  function searchPostcode(pc) {
+    get("/postcodes/" + encodeURIComponent(pc), function (status, data) {
+      if (failed(status, data)) { return; }
+      var r = data.result;
+      addRow(r.postcode, countyFor(r.admin_county, r.admin_district, r.region, r.country),
+             r.admin_district, join(r.region, r.country));
+      setStatus("1 result");
+    });
+  }
+
+  function searchOutcode(oc) {
+    get("/outcodes/" + encodeURIComponent(oc), function (status, data) {
+      if (status === 404) { searchTown(oc); return; }
+      if (failed(status, data)) { return; }
+      var r = data.result;
+      var countries = r.country || [];
+      var country = countries.length === 1 ? countries[0] : "";
+      var counties = [], seen = {}, i;
+      function add(c) {
+        if (c !== "Not available" && !seen["$" + c]) { seen["$" + c] = true; counties.push(c); }
+      }
+      var districts = r.admin_district || [];
+      var adminCounties = r.admin_county || [];
+      for (i = 0; i < adminCounties.length; i++) {
+        if (real(adminCounties[i])) { add(countyFor(adminCounties[i], "", "", "England")); }
+      }
+      for (i = 0; i < districts.length; i++) {
+        var d = key(districts[i]);
+        if (lookup["$" + d]) { add(lookup["$" + d]); }
+        else if (isLondon(districts[i])) { add("Greater London"); }
+        else if (country && country !== "England") { add(districts[i]); }
+      }
+      addRow(r.outcode, counties.join("; ") || "Not available", districts.join("; "), countries.join("; "));
+      setStatus(counties.length > 1 ? "This district crosses more than one county. Use the full postcode for an exact match." : "1 result");
+    });
+  }
+
+  var boroughs = "|barking and dagenham|barnet|bexley|brent|bromley|camden|croydon|ealing|enfield|greenwich|hackney|hammersmith and fulham|haringey|harrow|havering|hillingdon|hounslow|islington|kensington and chelsea|kingston upon thames|lambeth|lewisham|merton|newham|redbridge|richmond upon thames|southwark|sutton|tower hamlets|waltham forest|wandsworth|westminster|london|";
+  function isLondon(name) { return boroughs.indexOf("|" + key(name) + "|") !== -1; }
+
+  function searchTown(name) {
+    get("/places?limit=100&q=" + encodeURIComponent(name), function (status, data) {
+      if (failed(status, data)) { return; }
+      var all = data.result || [], places = [], exact = [], i;
+      for (i = 0; i < all.length; i++) {
+        if (/city|town|village|hamlet|suburb|settlement/i.test(all[i].local_type || "")) { places.push(all[i]); }
+      }
+      for (i = 0; i < places.length; i++) {
+        if (String(places[i].name_1).toLowerCase() === name.toLowerCase() ||
+            String(places[i].name_2).toLowerCase() === name.toLowerCase()) { exact.push(places[i]); }
+      }
+      var show = exact.length ? exact : places;
+      if (!show.length) { setStatus("No town or village found with that name.", true); return; }
+      for (i = 0; i < show.length; i++) {
+        var p = show[i];
+        var label = p.name_1 + " (" + String(p.local_type || "").toLowerCase() + (p.outcode ? ", " + p.outcode : "") + ")";
+        var two = /^county$/i.test(p.county_unitary_type || "") || !!p.district_borough;
+        var district = p.district_borough || p.county_unitary;
+        var county = countyFor(two ? p.county_unitary : "", district, p.region, p.country);
+        addRow(label, county, district, join(p.region, p.country));
+      }
+      setStatus(show.length + (show.length === 1 ? " result" : " results") + (exact.length ? "" : " (closest matches)"));
+    });
+  }
+
+  function search() {
+    var raw = el("q").value.replace(/^\s+|\s+$/g, "").replace(/\s+/g, " ");
+    clearRows();
+    requestId++;
+    if (raw.length < 2) { setStatus("Type a postcode or town name first.", true); return; }
+    var compact = raw.replace(/ /g, "").toUpperCase();
+    setStatus("Searching...");
+    if (/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(compact)) { searchPostcode(compact); }
+    else if (/^[A-Z]{1,2}\d[A-Z\d]?$/.test(compact)) { searchOutcode(compact); }
+    else { searchTown(raw); }
+  }
+
+  el("go").onclick = search;
+  el("clear").onclick = function () { requestId++; el("q").value = ""; clearRows(); setStatus(""); el("q").focus(); };
+  el("q").onkeydown = function (e) {
+    e = e || window.event;
+    if (e.keyCode === 13) { search(); return false; }
+  };
+
+  if (/\.hta$/i.test(window.location.pathname)) {
+    try { window.resizeTo(980, 720); } catch (e) {}
+  }
+  el("q").focus();
+})();
+</script>
+</body>
+</html>
