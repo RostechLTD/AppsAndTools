@@ -1,6 +1,0 @@
-{
-  "name": "Menu - Windows 11 25H2",
-  "description": "Shows the SimpleOSD menu; defaults to 25H2 Pro en-GB.",
-  "settings": { "Mode": "Gui", "OSVersion": "25H2", "Edition": "Pro", "Language": "en-gb", "DriverMode": "Auto" },
-  "preload": { "models": [], "windows": false }
-}
