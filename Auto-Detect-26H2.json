@@ -1,0 +1,6 @@
+{
+  "name": "Automatic - detect drivers - 26H2",
+  "description": "As above, with Windows 11 26H2.",
+  "settings": { "Mode": "Auto", "ShowProgress": true, "AutoCountdownSeconds": 10, "OSVersion": "26H2", "Edition": "Pro", "Language": "en-gb", "DriverMode": "Auto", "AfterInstall": "Reboot" },
+  "preload": { "models": [], "windows": true }
+}

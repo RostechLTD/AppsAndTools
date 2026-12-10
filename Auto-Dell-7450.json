@@ -1,0 +1,6 @@
+{
+  "name": "Automatic - Dell 7450 - 25H2",
+  "description": "Fixed model: always uses the Dell 7450 pack. Pre-loads Windows and the pack on the stick.",
+  "settings": { "Mode": "Auto", "ShowProgress": true, "AutoCountdownSeconds": 10, "OSVersion": "25H2", "Edition": "Pro", "Language": "en-gb", "DriverMode": "Auto", "Brand": "Dell", "Model": "7450" },
+  "preload": { "models": ["Dell;7450"], "windows": true }
+}

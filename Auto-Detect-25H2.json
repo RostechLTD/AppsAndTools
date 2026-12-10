@@ -1,0 +1,6 @@
+{
+  "name": "Automatic - detect drivers - 25H2",
+  "description": "Wipes and installs 25H2 Pro en-GB with the splash screen after a 10 second countdown. Drivers detected from the PC.",
+  "settings": { "Mode": "Auto", "ShowProgress": true, "AutoCountdownSeconds": 10, "OSVersion": "25H2", "Edition": "Pro", "Language": "en-gb", "DriverMode": "Auto", "AfterInstall": "Reboot" },
+  "preload": { "models": [], "windows": true }
+}
